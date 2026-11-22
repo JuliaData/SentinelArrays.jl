@@ -382,6 +382,8 @@ deleteat!(c2, Int[])
     resize!(y, 3)
     @test isequal(collect(y), ["a", missing, missing])
     @test isequal(collect(SentinelVector{String}(undef, 2, undef, missing)), [missing, missing])
+    # bits arrays have no unset slots to match an `undef` sentinel
+    @test_throws MethodError SentinelVector{Int}(undef, 2, undef, missing)
 end
 
 end

@@ -89,8 +89,9 @@ function SentinelArray{T, N}(::UndefInitializer, dims::Tuple{Vararg{Integer}}, s
         isbitstype(T) && ccall(:memset, Ptr{Cvoid}, (Ptr{Cvoid}, Cint, Csize_t), pointer(A), 0xff, sizeof(A))
     else
         sent = s
-        # only an `undef` sentinel matches unset slots; any other must be stored in every slot
-        sent === undef || fill!(A, sent)
+        # only an `undef` sentinel matches unset slots, and bits arrays have none, so store any other
+        # sentinel in every slot (`fill!` throws for an `undef` sentinel with a bits element type)
+        (sent === undef && !isbitstype(T)) || fill!(A, sent)
     end
     return SentinelArray(A, sent, v)
 end
