@@ -21,9 +21,7 @@ If no `sentinel` is given, isbits element types use the value with all bits set 
 
 Elements of the same `Real` type as the sentinel match it by `===`; others use `isequal`.
 So a `NaN` sentinel matches only its exact bit pattern, and other `NaN`s are ordinary values.
-
-Elements of the same `Real` type as the sentinel match it by `===`; others use `isequal`.
-So a `NaN` sentinel matches only its exact bit pattern, and other `NaN`s are ordinary values.
+When appending two `SentinelVector`s, `append!` uses the same rule to decide whether their sentinels need recoding.
 
 A `SentinelArray` allows setting an element to `value`, which will result in the `sentinel` being stored in the wrapped array.
 
@@ -145,7 +143,7 @@ function _newsentinel!(arrays::SentinelArray{T, N, S, V}...; newsent, force::Boo
     A = arrays[1]
     oldsent = A.sentinel
     if !force
-        if all(x->x.sentinel == oldsent, arrays)
+        if all(x -> eq(x.sentinel, oldsent), arrays)
             # all arrays have the same sentinel & we're not forcing a new one
             return
         end

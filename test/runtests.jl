@@ -175,6 +175,35 @@ append!(A, B)
 @test A[1:10] == collect(1:10)
 @test all(A[11:20] .=== missing)
 
+@testset "append! matches sentinels like getindex" begin
+    # The two signed zeros mark different elements as missing.
+    a = SentinelArray([0.0, -0.0], 0.0, missing)
+    b = SentinelArray([-0.0, 0.0], -0.0, missing)
+    append!(a, b)
+    @test isequal(collect(a), [missing, -0.0, missing, 0.0])
+    @test isequal(collect(b), [missing, 0.0])
+
+    # Identical NaN sentinels need no recoding.
+    a = SentinelVector{Float64}(undef, 1)
+    b = SentinelVector{Float64}(undef, 1)
+    sentinel = a.sentinel
+    append!(a, b)
+    @test a.sentinel === sentinel
+    @test b.sentinel === sentinel
+    @test all(ismissing, a)
+
+    # Distinct NaN payloads can represent ordinary values in the other vector.
+    other = reinterpret(Float64, 0x7ff8000000000001)
+    b = SentinelArray([other, sentinel], other, missing)
+    append!(a, b)
+    @test a[3] === missing
+    @test a[4] === sentinel
+
+    a = SentinelArray(Union{Bool,Missing}[true, missing], missing, missing)
+    b = SentinelArray(Union{Bool,Missing}[missing, false], missing, missing)
+    @test isequal(append!(a, b), [true, missing, missing, false])
+end
+
 # make sure we bail when can't find a new automatic sentinel
 A = SentinelArray([i for i = 0x00:0xff])
 @test_throws SentinelCollisionError setindex!(A, A.sentinel, 1)
