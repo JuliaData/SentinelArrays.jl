@@ -21,7 +21,7 @@ If no `sentinel` is given, isbits element types use the value with all bits set 
 
 Elements of the same `Real` type as the sentinel match it by `===`; others use `isequal`.
 So a `NaN` sentinel matches only its exact bit pattern, and other `NaN`s are ordinary values.
-When appending two `SentinelVector`s, `append!` uses the same rule to decide whether their sentinels need recoding.
+When appending two `SentinelVector`s, `append!` copies the raw elements only when both the sentinels and their replacement values match.
 
 A `SentinelArray` allows setting an element to `value`, which will result in the `sentinel` being stored in the wrapped array.
 
@@ -339,12 +339,18 @@ function Base.insert!(A::SentinelVector, idx::Integer, item)
 end
 
 function Base.append!(A::SentinelVector{T, S, V}, B::SentinelVector{T, S, V}) where {T, S, V}
-    newsentinel!(A, B; force=false)
-    append!(parent(A), parent(B))
-    return A
+    if eq(A.sentinel, B.sentinel) && eq(A.value, B.value)
+        append!(parent(A), parent(B))
+        return A
+    end
+    # Recoding the source in place would change other wrappers around its storage.
+    # Growing or recoding the destination can also change an aliased source.
+    return _append_values!(A, Base.mightalias(parent(A), parent(B)) ? collect(B) : B)
 end
 
-function Base.append!(A::SentinelVector{T}, b::AbstractVector) where T
+Base.append!(A::SentinelVector, b::AbstractVector) = _append_values!(A, b)
+
+function _append_values!(A, b)
     for x in b
         push!(A, x)
     end

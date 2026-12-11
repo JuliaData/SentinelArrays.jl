@@ -178,10 +178,24 @@ append!(A, B)
 @testset "append! matches sentinels like getindex" begin
     # The two signed zeros mark different elements as missing.
     a = SentinelArray([0.0, -0.0], 0.0, missing)
-    b = SentinelArray([-0.0, 0.0], -0.0, missing)
+    raw = [-0.0, 0.0]
+    b = SentinelArray(raw, -0.0, missing)
     append!(a, b)
     @test isequal(collect(a), [missing, -0.0, missing, 0.0])
     @test isequal(collect(b), [missing, 0.0])
+    @test isequal(raw, [-0.0, 0.0])
+    @test b.sentinel === -0.0
+
+    # Snapshot the source if it shares storage with the destination.
+    shared = [0.0, -0.0]
+    a = SentinelArray(shared, 0.0, missing)
+    b = SentinelArray(shared, -0.0, missing)
+    @test isequal(append!(a, b), [missing, -0.0, 0.0, missing])
+
+    # Different replacement values also require translation.
+    a = SentinelArray([0], 0, -1)
+    b = SentinelArray([0], 0, -2)
+    @test append!(a, b) == [-1, -2]
 
     # Identical NaN sentinels need no recoding.
     a = SentinelVector{Float64}(undef, 1)
