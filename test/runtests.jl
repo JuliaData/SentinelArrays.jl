@@ -16,6 +16,31 @@ x.sentinel = 1369352191816061504
 x[1] = 1369352191816061504
 @test x[1] == 1369352191816061504
 
+@testset "sentinel collisions after conversion to the storage type" begin
+    a = SentinelArray(Float32[1, 2], 1.0f0, missing)
+    x = nextfloat(1.0)
+    @test setindex!(a, x, 2) === x
+    @test a[1] === missing
+    @test a[2] === 1.0f0
+    a[2] = missing
+    @test a[2] === missing
+
+    # Both values round to zero, but only one matches the sentinel's sign.
+    a = SentinelArray(Float32[0], 0.0f0, nothing)
+    push!(a, -1e-100)
+    @test a.sentinel === 0.0f0
+    push!(a, 1e-100)
+    @test a[1] === nothing
+    @test a[2] === -0.0f0
+    @test a[3] === 0.0f0
+
+    # An integer outside Float32's consecutive range can also round onto a sentinel.
+    m = SentinelMatrix{Float32}(undef, (1, 2), Float32(2^24), missing)
+    m[1, 2] = 2^24 + 1
+    @test m[1, 1] === missing
+    @test m[1, 2] === Float32(2^24)
+end
+
 x = SentinelVector{Int}(undef, 10)
 fill!(x, missing)
 @test length(x) == 10

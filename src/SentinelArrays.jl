@@ -221,13 +221,15 @@ Base.@propagate_inbounds function Base.setindex!(A::SentinelArray{T, N, S, V}, v
         end
     elseif Base.issingletontype(S) && Base.issingletontype(V) && S === V
         parent(A)[i] = val
+    elseif eq(val, A.value)
+        parent(A)[i] = A.sentinel
     else
-        if eq(val, A.sentinel)
-            # trying to set value of our sentinel
-            # need to pick a new sentinel
+        # A value can round to the sentinel when converted to the storage type.
+        stored = val isa T ? val : convert(T, val)
+        if eq(stored, A.sentinel)
             newsentinel!(A)
         end
-        parent(A)[i] = ifelse(eq(val, A.value), A.sentinel, val)
+        parent(A)[i] = stored
     end
     return val
 end
